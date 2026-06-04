@@ -1,0 +1,143 @@
+/* ============================================
+   TOWER DEFENSE GAME - STYLESHEET
+   ============================================ */
+
+/* ============================================
+   BODY & BASE STYLES
+   ============================================ */
+
+body {
+    background-color: #0f172a; 
+    color: #e2e8f0; 
+    font-family: "JetBrains Mono", monospace;
+    text-align: center;
+    margin: 0;
+    padding: 20px;
+    letter-spacing: -0.5px;
+}
+
+/* ============================================
+   TYPOGRAPHY
+   ============================================ */
+
+h1 {
+    color: #38bdf8; 
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 5px;
+    text-transform: uppercase;
+}
+
+.instructions {
+    color: #64748b; 
+    font-size: 14px;
+    margin-top: 0;
+    margin-bottom: 25px;
+}
+
+/* ============================================
+   UI PANEL & STATS
+   ============================================ */
+
+.ui {
+    font-size: 16px;
+    margin-bottom: 20px;
+    background: #1e293b; 
+    display: inline-block;
+    padding: 12px 30px;
+    border-radius: 6px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
+    border: 1px solid #334155;
+}
+
+.stat-item {
+    margin: 0 15px;
+    font-weight: 700;
+}
+
+/* Stat Text Colors */
+.gold-txt { 
+    color: #fbbf24; 
+} 
+
+.lives-txt { 
+    color: #f87171; 
+} 
+
+.wave-txt { 
+    color: #34d399; 
+}
+
+/* ============================================
+   CONTROL PANEL
+   ============================================ */
+
+.control-panel {
+    margin-top: 15px;
+    min-height: 50px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+}
+
+.btn-group {
+    display: inline-flex;
+    background: #1e293b;
+    padding: 4px;
+    border-radius: 6px;
+    border: 1px solid #334155;
+}
+
+/* ============================================
+   BUTTONS
+   ============================================ */
+
+button {
+    background: #020617;
+    color: #38bdf8;
+    border: 1px solid #334155;
+    padding: 8px 16px;
+    font-family: "JetBrains Mono", monospace;
+    font-weight: 700;
+    cursor: pointer;
+    border-radius: 4px;
+    margin: 0 3px;
+    transition: all 0.15s ease;
+}
+
+button:hover:not(:disabled) {
+    background: #38bdf8;
+    color: #020617;
+    border-color: #38bdf8;
+}
+
+button.active {
+    background: #38bdf8;
+    color: #020617;
+    border-color: #38bdf8;
+}
+
+button.active-purple {
+    background: #a855f7;
+    color: #020617;
+    border-color: #a855f7;
+}
+
+button:disabled {
+    color: #475569;
+    cursor: not-allowed;
+    opacity: 0.4;
+}
+
+/* ============================================
+   CANVAS
+   ============================================ */
+
+canvas {
+    background-color: #020617; 
+    border: 1px solid #334155;
+    border-radius: 4px;
+    box-shadow: 0 20px 25px -5px rgba(0,0,0,0.5);
+    cursor: crosshair;
+}

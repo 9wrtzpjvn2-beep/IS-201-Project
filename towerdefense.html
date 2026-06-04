@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vector Defense System Pro</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link href="Styles/stylesheettd.css" rel="stylesheet">
+</head>
+
+<body>
+
+<nav>
+    <a href="index.html">Home</a>
+    <a href="about.html">About</a>
+</nav>
+
+    <h1>Vector Defense System</h1>
+    <p class="instructions">// Command: Select structure archetype below, then register coordinates on grid matrix map.</p>
+
+    <div class="ui">
+        <span class="stat-item gold-txt">CREDITS: <span id="gold">90</span> CR</span> | 
+        <span class="stat-item lives-txt">SHIELDS: <span id="lives">5</span>/5</span> | 
+        <span class="stat-item wave-txt">THREAT LEVEL: W-<span id="wave">01</span></span>
+    </div>
+    <br>
+    
+    <canvas id="tdCanvas" width="800" height="400"></canvas>
+
+    <div class="control-panel">
+        <div>
+            <span style="color: #64748b; font-size: 13px;">[CONSTRUCT]</span>
+            <div class="btn-group">
+                <button id="build-railgun" class="active">PULSE RAILGUN (50 CR)</button>
+                <button id="build-stasis" style="color: #c084fc;">STASIS PRISM (75 CR)</button>
+            </div>
+        </div>
+
+        <button id="btn-ff" style="color: #fbbf24; border-color: rgba(251,191,36,0.3);">FAST FORWARD [>>]</button>
+
+        <div id="tower-actions" style="display: none;">
+            <span style="color: #64748b; font-size: 13px;">[MANIFOLD]</span>
+            <button id="btn-upgrade">UPGRADE RECTIFIER (<span id="up-cost">40</span> CR)</button>
+            <button id="btn-sell" style="color: #f87171;">DECOMMISSION (+25 CR)</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById("tdCanvas");
+        const ctx = canvas.getContext("2d");
+
+        // Game Configuration Engine Variables
+        let gold, lives, wave, enemies, towers, projectiles, particles, textEffects;
+        let spawnTimer, enemiesSpawnedThisWave, selectedTower, mousePos;
+        let screenShake = 0;
+        let isFastForward = false;
+        let currentBuildType = "railgun"; 
+        const totalEnemiesPerWave = 8;
+
+        const path = [
+            {x: 0, y: 200}, {x: 250, y: 200}, {x: 250, y: 100},
+            {x: 550, y: 100}, {x: 550, y: 300}, {x: 800, y: 300}
+        ];
+
+        // --- FX Sub-Systems ---
+        class ImpactParticle {
+            constructor(x, y, color) {
+                this.x = x; this.y = y;
+                this.vx = (Math.random() - 0.5) * 6;
+                this.vy = (Math.random() - 0.5) * 6;
+                this.size = Math.random() * 2 + 1;
+                this.alpha = 1;
+                this.color = color;
+            }
+            update() { this.x += this.vx; this.y += this.vy; this.alpha -= 0.05; }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.fillStyle = this.color;
+                ctx.fillRect(this.x, this.y, this.size, this.size);
+                ctx.restore();
+            }
+        }
+
+        class FloatingText {
+            constructor(x, y, text, color) {
+                this.x = x; this.y = y;
+                this.text = text;
+                this.color = color;
+                this.alpha = 1;
+                this.vy = -0.6;
+            }
+            update() { this.y += this.vy; this.alpha -= 0.025; }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.fillStyle = this.color;
+                ctx.font = "bold 11px 'JetBrains Mono', monospace";
+                ctx.fillText(this.text, this.x, this.y);
+                ctx.restore();
+            }
+        }
+
+        // --- AI Threat Entities ---
+        class Enemy {
+            constructor(hp, type = "standard") {
+                this.x = path[0].x; this.y = path[0].y;
+                this.type = type; 
+                this.waypointIndex = 0;
+                this.angle = 0;
+                this.isSlowed = false;
+                this.slowTimer = 0;
+
+                if (type === "scout") {
+                    this.speed = 2.4 + (wave * 0.1);
+                    this.hp = hp * 0.5;
+                    this.size = 9;
+                    this.color = "#fbbf24"; 
+                } else if (type === "tank") {
+                    this.speed = 0.7 + (wave * 0.05);
+                    this.hp = hp * 2.6;
+                    this.size = 16;
+                    this.color = "#c084fc"; 
+                } else { 
+                    this.speed = 1.4 + (wave * 0.15);
+                    this.hp = hp;
+                    this.size = 12;
+                    this.color = "#f87171"; 
+                }
+                this.maxHp = this.hp;
+            }
+
+            update() {
+                if (this.slowTimer > 0) {
+                    this.slowTimer--;
+                    this.isSlowed = true;
+                } else {
+                    this.isSlowed = false;
+                }
+
+                let target = path[this.waypointIndex + 1];
+                if (!target) return false;
+
+                let dx = target.x - this.x;
+                let dy = target.y - this.y;
+                let dist = Math.hypot(dx, dy);
+                this.angle = Math.atan2(dy, dx);
+
+                let actualSpeed = this.isSlowed ? this.speed * 0.45 : this.speed;
+
+                if (dist < actualSpeed) {
+                    this.x = target.x;
+                    this.y = target.y;
+                    this.waypointIndex++;
+                } else {
+                    this.x += (dx / dist) * actualSpeed;
+                    this.y += (dy / dist) * actualSpeed;
+                }
+                return true;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.angle);
+                ctx.strokeStyle = this.color;
+                ctx.fillStyle = this.isSlowed ? "rgba(168, 85, 247, 0.2)" : "rgba(255,255,255,0.03)";
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+
+                if (this.type === "scout") { 
+                    ctx.moveTo(this.size, 0);
+                    ctx.lineTo(-this.size, -this.size/1.5);
+                    ctx.lineTo(-this.size, this.size/1.5);
+                } else if (this.type === "tank") { 
+                    ctx.rect(-this.size/2, -this.size/2, this.size, this.size);
+                } else { 
+                    for (let i = 0; i < 6; i++) {
+                        let a = (Math.PI / 3) * i;
+                        if (i === 0) ctx.moveTo(Math.cos(a)*this.size, Math.sin(a)*this.size); 
+                        else ctx.lineTo(Math.cos(a)*this.size, Math.sin(a)*this.size);
+                    }
+                }
+                ctx.closePath(); ctx.fill(); ctx.stroke();
+                
+                if (this.isSlowed) {
+                    ctx.strokeStyle = "#a855f7";
+                    ctx.lineWidth = 1;
+                    ctx.beginPath(); ctx.arc(0,0, this.size + 4, 0, Math.PI*2); ctx.stroke();
+                }
+                ctx.restore();
+
+                const barW = 24;
+                ctx.fillStyle = "#1e293b";
+                ctx.fillRect(this.x - barW/2, this.y - 22, barW, 3);
+                ctx.fillStyle = this.isSlowed ? "#a855f7" : "#34d399";
+                ctx.fillRect(this.x - barW/2, this.y - 22, (this.hp / this.maxHp) * barW, 3);
+            }
+        }
+
+        // --- Defensive Structural Grid Matrix Units ---
+        class Tower {
+            constructor(x, y, type = "railgun") {
+                this.x = x; this.y = y;
+                this.type = type;
+                this.angle = 0;
+                this.level = 1;
+                this.cooldown = 0;
+
+                if (type === "stasis") {
+                    this.range = 100;
+                    this.fireRate = 35;
+                    this.cost = 75;
+                    this.color = "#a855f7";
+                } else {
+                    this.range = 140;
+                    this.fireRate = 25;
+                    this.cost = 50;
+                    this.color = "#38bdf8";
+                }
+            }
+
+            getUpgradeCost() { return this.level * 40; }
+
+            upgrade() {
+                if (gold >= this.getUpgradeCost()) {
+                    gold -= this.getUpgradeCost();
+                    this.level++;
+                    this.range += 20;
+                    this.fireRate = Math.max(8, this.fireRate - 4);
+                    return true;
+                }
+                return false;
+            }
+
+            update() {
+                if (this.cooldown > 0) this.cooldown--;
+
+                if (this.type === "stasis") {
+                    let target = enemies.find(e => Math.hypot(e.x - this.x, e.y - this.y) <= this.range && !e.isSlowed);
+                    if (target && this.cooldown === 0) {
+                        target.slowTimer = 75 + (this.level * 25); 
+                        projectiles.push(new Projectile(this.x, this.y, 0, target, this.level, "stasis"));
+                        this.cooldown = this.fireRate;
+                    }
+                } else {
+                    let target = enemies.find(e => Math.hypot(e.x - this.x, e.y - this.y) <= this.range);
+                    if (target) {
+                        this.angle = Math.atan2(target.y - this.y, target.x - this.x);
+                        if (this.cooldown === 0) {
+                            projectiles.push(new Projectile(this.x, this.y, this.angle, target, this.level, "railgun"));
+                            this.cooldown = this.fireRate;
+                        }
+                    }
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                
+                if (selectedTower === this) {
+                    ctx.strokeStyle = this.color + "55";
+                    ctx.lineWidth = 1;
+                    ctx.beginPath(); ctx.arc(0, 0, this.range, 0, Math.PI*2); ctx.stroke();
+                }
+
+                ctx.strokeStyle = selectedTower === this ? "#fbbf24" : "#475569";
+                ctx.lineWidth = 1;
+                
+                if (this.type === "stasis") {
+                    ctx.beginPath();
+                    ctx.moveTo(0, -15); ctx.lineTo(14, 11); ctx.lineTo(-14, 11);
+                    ctx.closePath(); ctx.stroke();
+                    ctx.fillStyle = "#1e293b"; ctx.fill();
+                    
+                    ctx.strokeStyle = this.level > 1 ? "#d8b4fe" : "#a855f7";
+                    ctx.beginPath(); ctx.arc(0, 2, 6, 0, Math.PI*2); ctx.stroke();
+                } else {
+                    ctx.strokeRect(-16, -16, 32, 32);
+                    ctx.fillStyle = "#1e293b"; ctx.fillRect(-12, -12, 24, 24);
+                    
+                    ctx.strokeStyle = this.level > 1 ? "#a7f3d0" : "#38bdf8"; 
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.stroke();
+
+                    ctx.rotate(this.angle);
+                    ctx.fillStyle = this.level > 1 ? "#34d399" : "#38bdf8";
+                    ctx.fillRect(2, -5, 14, 3); ctx.fillRect(2, 2, 14, 3);
+                }
+                ctx.restore();
+
+                ctx.fillStyle = "#64748b";
+                ctx.font = "9px JetBrains Mono";
+                ctx.fillText(`v${this.level}`, this.x - 9, this.y + 4);
+            }
+        }
+
+        class Projectile {
+            constructor(x, y, angle, target, level, type) {
+                this.x = x; this.y = y; this.angle = angle; this.target = target;
+                this.type = type;
+                this.active = true;
+
+                if (type === "stasis") {
+                    this.speed = 99; // Instant bolt burst
+                    this.damage = 2 + level; 
+                    this.color = "#c084fc";
+                } else {
+                    this.speed = 9.5;
+                    this.damage = 11 + (level * 6);
+                    this.color = level > 1 ? "#34d399" : "#38bdf8";
+                }
+            }
+
+            update() {
+                if (!enemies.includes(this.target)) { this.active = false; return; }
+                let dx = this.target.x - this.x;
+                let dy = this.target.y - this.y;
+                let dist = Math.hypot(dx, dy);
+
+                if (dist < this.speed || this.type === "stasis") {
+                    this.target.hp -= this.damage;
+                    this.active = false;
+                    
+                    textEffects.push(new FloatingText(this.target.x - 5, this.target.y - 12, `-${this.damage}`, this.color));
+                    
+                    let pCount = this.type === "stasis" ? 3 : 6;
+                    for(let i=0; i<pCount; i++) particles.push(new ImpactParticle(this.target.x, this.target.y, this.color));
+                } else {
+                    this.x += (dx / dist) * this.speed;
+                    this.y += (dy / dist) * this.speed;
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.strokeStyle = this.color;
+                if (this.type === "stasis") {
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath(); ctx.moveTo(this.x, this.y); ctx.lineTo(this.target.x, this.target.y); ctx.stroke();
+                } else {
+                    ctx.translate(this.x, this.y); ctx.rotate(this.angle);
+                    ctx.lineWidth = 2;
+                    ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(-9, 0); ctx.stroke();
+                }
+                ctx.restore();
+            }
+        }
+
+        // --- Controller States ---
+        function initGame() {
+            gold = 90; lives = 5; wave = 1;
+            enemies = []; towers = []; projectiles = []; particles = []; textEffects = [];
+            spawnTimer = 0; enemiesSpawnedThisWave = 0;
+            selectedTower = null; screenShake = 0;
+            mousePos = {x:0, y:0};
+            hideTowerMenu();
+            updateUI();
+        }
+
+        // --- Interaction Routing Systems ---
+        canvas.addEventListener("mousemove", (e) => {
+            const rect = canvas.getBoundingClientRect();
+            mousePos.x = e.clientX - rect.left;
+            mousePos.y = e.clientY - rect.top;
+        });
+
+        canvas.addEventListener("click", (e) => {
+            if (lives <= 0) { initGame(); return; } 
+            
+            let clickedTower = towers.find(t => Math.hypot(t.x - mousePos.x, t.y - mousePos.y) < 22);
+            if (clickedTower) {
+                selectedTower = clickedTower;
+                showTowerMenu();
+                return;
+            }
+
+            let onPath = false;
+            for(let i=0; i < path.length - 1; i++) {
+                let p1 = path[i]; let p2 = path[i+1];
+                let minX = Math.min(p1.x, p2.x) - 22; let maxX = Math.max(p1.x, p2.x) + 22;
+                let minY = Math.min(p1.y, p2.y) - 22; let maxY = Math.max(p1.y, p2.y) + 22;
+                if (mousePos.x >= minX && mousePos.x <= maxX && mousePos.y >= minY && mousePos.y <= maxY) onPath = true;
+            }
+
+            let overTower = towers.some(t => Math.hypot(t.x - mousePos.x, t.y - mousePos.y) < 28);
+            let cost = currentBuildType === "stasis" ? 75 : 50;
+
+            if (!onPath && !overTower && gold >= cost) {
+                gold -= cost;
+                towers.push(new Tower(mousePos.x, mousePos.y, currentBuildType));
+                selectedTower = null; hideTowerMenu(); updateUI();
+            } else {
+                selectedTower = null; hideTowerMenu();
+            }
+        });
+
+        // UI Panel Event Interfaces
+        document.getElementById("build-railgun").addEventListener("click", (e) => {
+            currentBuildType = "railgun";
+            document.getElementById("build-stasis").classList.remove("active-purple");
+            e.target.classList.add("active");
+        });
+        document.getElementById("build-stasis").addEventListener("click", (e) => {
+            currentBuildType = "stasis";
+            document.getElementById("build-railgun").classList.remove("active");
+            e.target.classList.add("active-purple");
+        });
+        document.getElementById("btn-ff").addEventListener("click", (e) => {
+            isFastForward = !isFastForward;
+            e.target.style.background = isFastForward ? "#fbbf24" : "#020617";
+            e.target.style.color = isFastForward ? "#020617" : "#fbbf24";
+        });
+
+        function showTowerMenu() {
+            document.getElementById("tower-actions").style.display = "inline-block";
+            document.getElementById("up-cost").textContent = selectedTower.getUpgradeCost();
+            document.getElementById("btn-upgrade").disabled = gold < selectedTower.getUpgradeCost();
+        }
+        function hideTowerMenu() { document.getElementById("tower-actions").style.display = "none"; }
+
+        document.getElementById("btn-upgrade").addEventListener("click", () => {
+            if (selectedTower && selectedTower.upgrade()) { updateUI(); showTowerMenu(); }
+        });
+        document.getElementById("btn-sell").addEventListener("click", () => {
+            if (selectedTower) {
+                gold += Math.round(selectedTower.cost * 0.5);
+                towers = towers.filter(t => t !== selectedTower);
+                selectedTower = null; hideTowerMenu(); updateUI();
+            }
+        });
+
+        function updateUI() {
+            document.getElementById("gold").textContent = gold;
+            document.getElementById("lives").textContent = lives;
+            document.getElementById("wave").textContent = wave < 10 ? "0" + wave : wave;
+            if(selectedTower) showTowerMenu();
+        }
+
+        // --- Render Loop Modules ---
+        function drawGridBackground() {
+            ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 1;
+            for (let x = 0; x < canvas.width; x += 40) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+            }
+            for (let y = 0; y < canvas.height; y += 40) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+            }
+        }
+
+        function drawPath() {
+            ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 24;
+            ctx.lineCap = "square"; ctx.lineJoin = "miter";
+            ctx.beginPath(); ctx.moveTo(path[0].x, path[0].y);
+            for(let i = 1; i < path.length; i++) ctx.lineTo(path[i].x, path[i].y);
+            ctx.stroke();
+            ctx.strokeStyle = "rgba(56, 189, 248, 0.12)"; ctx.lineWidth = 2; ctx.stroke();
+        }
+
+        function drawPlacementPreview() {
+            if (selectedTower || lives <= 0) return;
+            let range = currentBuildType === "stasis" ? 100 : 140;
+            let color = currentBuildType === "stasis" ? "168, 85, 247" : "56, 189, 248";
+            ctx.save();
+            ctx.strokeStyle = `rgba(${color}, 0.25)`; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.arc(mousePos.x, mousePos.y, range, 0, Math.PI*2); ctx.stroke();
+            ctx.fillStyle = `rgba(${color}, 0.04)`; ctx.fill();
+            ctx.restore();
+        }
+
+        // --- Engine Pipeline Frame Blocks ---
+        function updateGameMechanics() {
+            if (lives <= 0) return;
+
+            // Spawning Generator Logic Array
+            if (enemiesSpawnedThisWave < totalEnemiesPerWave) {
+                spawnTimer++;
+                if (spawnTimer >= 55) { 
+                    let type = "standard";
+                    if (enemiesSpawnedThisWave % 3 === 0 && wave > 1) type = "scout";
+                    if (enemiesSpawnedThisWave % 4 === 0 && wave > 2) type = "tank";
+
+                    enemies.push(new Enemy(40 + wave * 18, type));
+                    enemiesSpawnedThisWave++; spawnTimer = 0;
+                }
+            } else if (enemies.length === 0) {
+                wave++; enemiesSpawnedThisWave = 0; gold += 45; updateUI();
+            }
+
+            towers.forEach(t => t.update());
+            projectiles = projectiles.filter(p => p.active); projectiles.forEach(p => p.update());
+            particles = particles.filter(p => p.alpha > 0); particles.forEach(p => p.update());
+            textEffects = textEffects.filter(t => t.alpha > 0); textEffects.forEach(t => t.update());
+
+            enemies = enemies.filter(enemy => {
+                let active = enemy.update();
+                if (!active) { 
+                    lives--; screenShake = 12; updateUI(); 
+                }
+                if (enemy.hp <= 0) {
+                    gold += enemy.type === "tank" ? 25 : (enemy.type === "scout" ? 12 : 15);
+                    updateUI(); active = false;
+                }
+                return active;
+            });
+        }
+
+        function gameLoop() {
+            // Mechanics Tick calculation loop (checks for Fast-Forward multiplier)
+            updateGameMechanics();
+            if (isFastForward) updateGameMechanics();
+
+            // Clear Screen
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Matrix Screen Shake calculation wrapper
+            ctx.save();
+            if (screenShake > 0) {
+                ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+                screenShake *= 0.88;
+                if (screenShake < 0.4) screenShake = 0;
+            }
+
+            // Draw Layer Pipeline
+            drawGridBackground();
+            drawPath();
+            drawPlacementPreview();
+
+            enemies.forEach(e => e.draw());
+            towers.forEach(t => t.draw());
+            projectiles.forEach(p => p.draw());
+            particles.forEach(p => p.draw());
+            textEffects.forEach(t => t.draw());
+
+            ctx.restore(); // Exit shake configuration context
+
+            // Systems Shutdown Terminal Renderer Block
+            if (lives <= 0) {
+                ctx.fillStyle = "rgba(2, 6, 23, 0.95)"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = "#f87171"; ctx.font = "700 26px JetBrains Mono";
+                ctx.fillText("CRITICAL ERROR: VECTOR PERIMETER COLLAPSED", 100, 170);
+                ctx.fillStyle = "#64748b"; ctx.font = "15px JetBrains Mono";
+                ctx.fillText(`System compromised at threat array matrix level: ${wave}`, 195, 215);
+                ctx.fillStyle = "#38bdf8"; ctx.fillText("[ CLICK CORRUPTED MATRIX GRAPH TO REBOOT ]", 210, 270);
+                return;
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Initialize Core Frame Initialization Loops
+        initGame();
+        gameLoop();
+    </script>
+</body>
+</html>
