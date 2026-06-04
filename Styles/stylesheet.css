@@ -1,0 +1,379 @@
+/* ============================================
+   MARA DIETRICH PORTFOLIO - MAIN STYLESHEET
+   ============================================ */
+
+/* HTML Base Styles */
+html {
+    scroll-behavior: smooth;
+}
+
+/* Body Styles */
+body {
+    margin: 0;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #f7f2ea;
+    color: #4a4036;
+    line-height: 1.6;
+}
+
+/* ============================================
+   DECORATIVE ACCENTS
+   ============================================ */
+
+/* Decorative botanical side accents for index.html */
+body::before {
+    content: "";
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 80px;
+    height: 100%;
+    opacity: .15;
+    z-index: -1;
+    background:
+        radial-gradient(circle at 40px 40px, #9db193 0 12px, transparent 13px),
+        radial-gradient(circle at 20px 120px, #9db193 0 10px, transparent 11px),
+        radial-gradient(circle at 50px 200px, #9db193 0 12px, transparent 13px);
+    background-size: 80px 240px;
+}
+
+body::after {
+    content: "";
+    position: fixed;
+    right: 0;
+    top: 0;
+    width: 80px;
+    height: 100%;
+    opacity: .15;
+    z-index: -1;
+    background:
+        radial-gradient(circle at 40px 40px, #9db193 0 12px, transparent 13px),
+        radial-gradient(circle at 20px 120px, #9db193 0 10px, transparent 11px),
+        radial-gradient(circle at 50px 200px, #9db193 0 12px, transparent 13px);
+    background-size: 80px 240px;
+}
+
+body::before { left: 15px; }
+body::after { right: 15px; }
+
+/* Subtle geometric background watermark patterns for about.html */
+.bg-accent {
+    position: fixed;
+    width: 100%;
+    height: 100%;
+    top: 0;
+    left: 0;
+    z-index: -1;
+    opacity: 0.08;
+    pointer-events: none;
+    background-image: radial-gradient(#7b9274 1.5px, transparent 1.5px);
+    background-size: 30px 30px;
+}
+
+/* ============================================
+   NAVIGATION
+   ============================================ */
+
+nav {
+    position: sticky;
+    top: 0;
+    background: #6f5845;
+    padding: 15px;
+    text-align: center;
+    box-shadow: 0 2px 10px rgba(0,0,0,.15);
+    z-index: 100;
+}
+
+nav a {
+    color: white;
+    text-decoration: none;
+    margin: 0 12px;
+    font-weight: 600;
+    font-size: 14px;
+    letter-spacing: 0.5px;
+    transition: color 0.2s;
+}
+
+nav a:hover {
+    color: #d8e3d2;
+}
+
+/* ============================================
+   MAIN CONTAINER & LAYOUT
+   ============================================ */
+
+.container {
+    max-width: 950px;
+    margin: 40px auto;
+    background: white;
+    padding: 40px;
+    border-radius: 20px;
+    box-shadow: 0 8px 25px rgba(0,0,0,.12);
+}
+
+/* ============================================
+   HERO / HEADER SECTIONS
+   ============================================ */
+
+.hero {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.profile-pic {
+    width: 220px;
+    height: 220px;
+    object-fit: cover;
+    object-position: top;
+    border-radius: 50%;
+    border: 6px solid #7b9274;
+    box-shadow: 0 6px 20px rgba(0,0,0,.15);
+}
+
+.photo-wrapper {
+    position: relative;
+    display: inline-block;
+}
+
+.photo-wrapper::before {
+    content: "";
+    position: absolute;
+    width: 120px;
+    height: 120px;
+    border-left: 3px solid #a8b89f;
+    border-top: 3px solid #a8b89f;
+    border-radius: 80px 0 0 0;
+    top: -20px;
+    left: -50px;
+    opacity: .4;
+}
+
+.photo-wrapper::after {
+    content: "";
+    position: absolute;
+    width: 120px;
+    height: 120px;
+    border-right: 3px solid #a8b89f;
+    border-bottom: 3px solid #a8b89f;
+    border-radius: 0 0 80px 0;
+    bottom: -20px;
+    right: -50px;
+    opacity: .4;
+}
+
+/* ============================================
+   TYPOGRAPHY & HEADINGS
+   ============================================ */
+
+h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 3.5rem;
+    color: #5b4636;
+    margin-bottom: 5px;
+    margin-top: 0;
+}
+
+.subtitle {
+    color: #7b9274;
+    font-size: 1.15rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+}
+
+.bio-lead {
+    font-size: 1.1rem;
+    max-width: 700px;
+    margin: 0 auto;
+    color: #61554a;
+}
+
+.tagline {
+    color: #7b9274;
+    font-size: 18px;
+    margin-bottom: 20px;
+}
+
+h2 {
+    margin-top: 0;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2rem;
+    color: #5b4636;
+    border-bottom: 1px solid rgba(123, 146, 116, 0.2);
+    padding-bottom: 8px;
+    margin-bottom: 15px;
+}
+
+p {
+    margin: 0 0 15px 0;
+}
+
+p:last-child {
+    margin-bottom: 0;
+}
+
+/* ============================================
+   QUOTE & BLOCKQUOTE
+   ============================================ */
+
+blockquote {
+    font-style: italic;
+    color: #666;
+    border-left: 4px solid #7b9274;
+    padding-left: 20px;
+    margin: 20px 0;
+}
+
+blockquote span {
+    display: block;
+    font-style: normal;
+    font-weight: bold;
+    margin-top: 10px;
+}
+
+/* ============================================
+   BUTTONS
+   ============================================ */
+
+.resume-button {
+    display: inline-block;
+    background: #5b4636;
+    color: white;
+    text-decoration: none;
+    padding: 12px 24px;
+    border-radius: 30px;
+    font-weight: bold;
+    transition: .3s;
+    margin-top: 15px;
+}
+
+.resume-button:hover {
+    background: #7b9274;
+    transform: translateY(-2px);
+}
+
+/* ============================================
+   SECTIONS & CONTENT CARDS
+   ============================================ */
+
+section {
+    background: #faf7f2;
+    padding: 25px;
+    margin-top: 25px;
+    border-left: 6px solid #7b9274;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0,0,0,.02);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+section:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 20px rgba(0,0,0,.04);
+}
+
+/* ============================================
+   CONTACT & GRID LAYOUTS
+   ============================================ */
+
+.contact-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.contact-card {
+    flex: 1;
+    min-width: 220px;
+    background: white;
+    padding: 15px;
+    border-radius: 12px;
+    box-shadow: 0 3px 10px rgba(0,0,0,.08);
+}
+
+/* Meta Details Grid for About Page */
+.meta-details {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 25px;
+    margin-top: 30px;
+}
+
+.meta-details section {
+    margin-top: 0;
+}
+
+/* ============================================
+   SKILLS & TAGS
+   ============================================ */
+
+.skills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.skill {
+    background: #dfe8d9;
+    color: #4a4036;
+    padding: 10px 16px;
+    border-radius: 25px;
+    font-weight: 600;
+}
+
+/* ============================================
+   LISTS
+   ============================================ */
+
+ul {
+    padding-left: 20px;
+    margin: 0;
+}
+
+li {
+    margin-bottom: 10px;
+    position: relative;
+}
+
+li:last-child {
+    margin-bottom: 0;
+}
+
+/* ============================================
+   VIDEO & MEDIA
+   ============================================ */
+
+/* Responsive Video Container */
+.video-wrapper {
+    position: relative;
+    padding-bottom: 56.25%; /* 16:9 Aspect Ratio */
+    height: 0;
+    overflow: hidden;
+    max-width: 100%;
+    border-radius: 8px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    background: #000;
+    margin-top: 20px;
+}
+
+.video-wrapper iframe {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+/* ============================================
+   FOOTER
+   ============================================ */
+
+.footer {
+    text-align: center;
+    margin-top: 50px;
+    padding-top: 20px;
+    border-top: 1px solid #eee8dd;
+    color: #a3968a;
+    font-size: 14px;
+}
